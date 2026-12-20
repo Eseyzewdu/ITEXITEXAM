@@ -18,7 +18,8 @@ TOKEN = os.getenv("BOT_TOKEN") or BOT_TOKEN
 if not TOKEN:
     raise RuntimeError("Set BOT_TOKEN in bot.py before starting the bot.")
 
-# Comma-separated Telegram user IDs allowed to use the bot, e.g. "12345,67890"
+# Comma-separated Telegram user IDs allowed to use the bot, e.g. "12345,67890".
+# Leave empty or unset to allow everyone.
 ALLOWED_USER_IDS = {
     int(x) for x in os.getenv("ALLOWED_USER_IDS", "").replace(" ", "").split(",") if x
 }
@@ -79,7 +80,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
-    if query.from_user.id not in ALLOWED_USER_IDS:
+    if ALLOWED_USER_IDS and query.from_user.id not in ALLOWED_USER_IDS:
         await query.answer("⛔ Not authorized", show_alert=True)
         return
     await query.answer()
@@ -154,7 +155,7 @@ async def send_question(query, uid):
 
 def main():
     app = Application.builder().token(TOKEN).build()
-    app.add_handler(CommandHandler("start", start, filters=filters.User(user_id=list(ALLOWED_USER_IDS))))
+    app.add_handler(CommandHandler("start", start, filters=filters.User(user_id=list(ALLOWED_USER_IDS)) if ALLOWED_USER_IDS else None))
     app.add_handler(CallbackQueryHandler(on_callback))
     print("Bot running…")
     asyncio.set_event_loop(asyncio.new_event_loop())
