@@ -10,12 +10,18 @@ from telegram.ext import (
     CallbackQueryHandler,
     CommandHandler,
     ContextTypes,
+    filters,
 )
 
 BOT_TOKEN = "9276976902:AAF6jya8UsVG_73dN9WkaYpRxYrdEUH9Q4c"  # Set a new token locally; do not commit it.
 TOKEN = os.getenv("BOT_TOKEN") or BOT_TOKEN
 if not TOKEN:
     raise RuntimeError("Set BOT_TOKEN in bot.py before starting the bot.")
+
+# Comma-separated Telegram user IDs allowed to use the bot, e.g. "12345,67890"
+ALLOWED_USER_IDS = {
+    int(x) for x in os.getenv("ALLOWED_USER_IDS", "").replace(" ", "").split(",") if x
+}
 
 DATA_DIR = Path(__file__).parent / "data"
 
@@ -73,6 +79,9 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
+    if query.from_user.id not in ALLOWED_USER_IDS:
+        await query.answer("⛔ Not authorized", show_alert=True)
+        return
     await query.answer()
     data = query.data
     uid = query.from_user.id
@@ -145,7 +154,7 @@ async def send_question(query, uid):
 
 def main():
     app = Application.builder().token(TOKEN).build()
-    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("start", start, filters=filters.User(user_id=list(ALLOWED_USER_IDS))))
     app.add_handler(CallbackQueryHandler(on_callback))
     print("Bot running…")
     asyncio.set_event_loop(asyncio.new_event_loop())
